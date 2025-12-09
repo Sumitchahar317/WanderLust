@@ -1,0 +1,40 @@
+<% layout("/layout/boilerplate") %>
+<body>
+    <div class="row mt-3">
+        <div class="col-8 offset-2">
+    <h3>Edit Listing for : <%=listing.title %></h3>
+    <form method="post" action="/listings/<%=listing._id %>?_method=put ">
+
+
+         <div class="mb-3 mt-3">
+            <label for="title" class="form-label">Title</label>
+            <input name="title" value="<%=listing.title %>" class="form-control"> 
+        </div>
+
+        <div class="mb-3">
+            <label for="description" class="form-label">Description</label>
+            <input name="description" value="<%=listing.description %>"  class="form-control"> 
+        </div>
+
+        <div class="mb-3">
+            <label for="price" class="form-label">Price</Price>
+            <input name="price" value="<%=listing.price %>" class="form-control"> 
+        </div>
+        <div class="row">
+        <div class="mb-3 col-4">
+            <label for="location" class="form-label">Location</label>
+            <input name="location" value="<%=listing.location %>" class="form-control"> 
+        </div>
+
+        <div class="mb-3 col-6">
+            <label for="country" class="form-label">Country</label>
+            <input name="country" value="<%=listing.country %>" class="form-control"> 
+        </div>
+        </div>
+        <button class="btn btn-dark edit-btn mt-3 mb-5" >Save Changes</button>
+
+   
+    </form>
+    </div>
+     </div>
+</body>
