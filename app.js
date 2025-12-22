@@ -1,101 +1,101 @@
+require('dotenv').config();
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-const Listing  = require("./models/listing");
+const Listing = require("./models/listing.js");
 const path = require("path");
 const methodOverride = require('method-override');
 const ejsMate = require("ejs-mate");
 
-app.use(methodOverride('_method'));
-app.set("view engine" , "ejs");
-app.set("views" , path.join( __dirname , "views"));
-app.use(express.urlencoded({extended : true}));
-app.engine("ejs" , ejsMate);
-app.use(express.static(path.join(__dirname , "/public")));
+const Review = require("./models/reviews.js");
 
-main().then( ()=>{ 
-    console.log("Connected to DB");
-})
-.catch(err => console.log(err));
+const listingRouter = require("./routes/listing.js");
+const reviewRouter = require("./routes/review.js");
+const userRouter = require("./routes/users.js");
+
+const flash = require("connect-flash");
+const session = require("express-session");
+const MongoStore = require("connect-mongo").default;
+const passport = require("passport");
+const LocalStrategy = require("passport-local");
+const User = require("./models/user.js");
+
+
+app.use(methodOverride('_method'));
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+app.use(express.urlencoded({ extended: true }));
+app.engine("ejs", ejsMate);
+app.use(express.static(path.join(__dirname, "/public")));
+
+const user = encodeURIComponent(process.env.DB_USER);
+const pass = encodeURIComponent(process.env.DB_PASS);
+const dbName = process.env.DB_NAME || 'WanderLust';
+
+const MONGO_URL = `mongodb+srv://${user}:${pass}@cluster0.06tg37l.mongodb.net/${dbName}?retryWrites=true&w=majority&appName=Cluster0`;
 
 async function main() {
-  await mongoose.connect('mongodb://127.0.0.1:27017/WanderLust');
+  await mongoose.connect(MONGO_URL);
 }
 
-
-// edit listing route
-app.get("/listings/:id/edit" , async (req , res)=>{
-    let {id} = req.params ;
-    let listing = await Listing.findById(id);
-    res.render("listings/edit.ejs" , {listing});
-})
-// update route
-app.put("/listings/:id" , async (req ,res)=>{
-     const {title , description  , price , location , country ,image} = req.body ;
-     const {id} = req.params;
-     await Listing.findByIdAndUpdate(id , {
-        title : title ,
-        description : description ,
-        price : price ,
-        location : location ,
-        country : country ,
-        image : image
-    });
-    res.redirect("/listings");
-})
-
-
-// delete route
-app.delete("/listings/:id" , async (req , res)=>{
-    let { id} =req.params;
-    await Listing.findByIdAndDelete(id);
-    res.redirect("/listings");
-})
-
-
-//listings route
-app.get("/listings" , async (req , res)=>{
-   let newListings =  await Listing.find({});
-    res.render("listings/index.ejs" , {newListings});
-})
-
-
-
-// New listing  route
-app.get("/listings/new" , (req , res)=>{
-    res.render("listings/new.ejs");
-})
-app.post("/listings" , async (req , res)=>{
-    const {title , description  , price , location , country ,image} = req.body ;
-    const newListing = new Listing({
-        title : title ,
-        description : description ,
-        price : price ,
-        location : location ,
-        country : country ,
-        image : image
-    })
-    await newListing.save();
-    res.redirect("/listings");
-})
-
-
-
-// individual listing route (Show Route)
-app.get("/listings/:id" , async (req , res)=>{
-    const {id} = req.params; 
-     let listing = await Listing.findById(id);
-     res.render("listings/show.ejs" , {listing});
-    
-})
-
-
-// home page route
-app.get("/" , (req ,res )=>{
-    res.send("Hii ! Welcome to WanderLust");
-})
-
-
-app.listen(8080 , ()=>{
-    console.log("Server is listening on port 8080");
+// start app only after DB connects
+main().then(() => {
+  const port = process.env.PORT || 8080;
+  app.listen(port, () => {
+    console.log(`Server is listening on port ${port}`);
+  });
 });
+
+app.get("/", (req, res) => {
+  res.send("Hii ! Welcome to WanderLust");
+});
+
+const store = MongoStore.create({
+  mongoUrl: MONGO_URL,
+  crypto: {
+    secret: process.env.SESSION_SECRET 
+  },
+  touchAfter: 3600 * 24,
+
+});
+
+store.on("error", function (e) {
+  console.log("ERROR IN SESSION STORE", e);
+});
+
+const sessionOptions = {
+  store,
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    maxAge: 1000 * 60 * 60 * 24 * 7 // 1 week
+  }
+};
+
+
+
+app.use(session(sessionOptions));
+app.use(passport.initialize());
+app.use(passport.session());
+passport.use(new LocalStrategy(User.authenticate()));
+
+passport.serializeUser(User.serializeUser());
+passport.deserializeUser(User.deserializeUser());
+
+
+app.use(flash());
+
+// set flash messages to all views
+app.use((req, res, next) => {
+  res.locals.success = req.flash("success");
+  res.locals.error = req.flash("error");
+  res.locals.currUser = req.user;
+  next();
+});
+
+
+app.use("/listings", listingRouter);
+app.use("/listings/:id/reviews", reviewRouter);
+app.use("/", userRouter);

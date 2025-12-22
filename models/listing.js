@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
+const {Schema} = mongoose ;
+const Review = require("./reviews.js");
 
-const listSchema = new mongoose.Schema({
+const listingSchema = new mongoose.Schema({
     title : {
         type : String ,
 
@@ -19,9 +21,23 @@ const listSchema = new mongoose.Schema({
      },
     location  : String ,
     country : String ,
-
-
+    reviews : [{
+        type : Schema.Types.ObjectId,
+        ref : "Review"
+    }],
+    owner : {
+        type: Schema.Types.ObjectId,
+        ref:"User"
+    }
 });
 
-const Listing = mongoose.model("Listing" , listSchema);
+
+// mongoose middleware invoked when any listing is deleted -> delete all its reviews
+listingSchema.post("findOneAndDelete" , async(listing)=>{
+    if(listing)
+         await Review.deleteMany({_id : {$in : listing.reviews}}) ;
+});
+
+
+const Listing = mongoose.model("Listing" , listingSchema);
 module.exports = Listing ; 

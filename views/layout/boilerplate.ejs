@@ -12,10 +12,35 @@
     integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw==" 
     crossorigin="anonymous" referrerpolicy="no-referrer" />
 
+    <link rel="stylesheet" href="/css/rating.css" />
 </head>
 <body>
+    
      <%- include("../includes/navbar.ejs") %>
-    <div class="container">
+    
+       
+    <div class="container ">
+        <!-- Flash messages -->
+         <div class="col-5 offset-3"> 
+
+        <% if (success && success.length) { %>
+          <% success.forEach(msg => { %>
+            <div class="alert alert-success d-flex justify-content-between align-items-center" role="alert">
+              <div class="me-2"><%= msg %></div>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" ></button>
+            </div>
+          <% }) %>
+        <% } %>
+        <% if (error && error.length) { %>
+          <% error.forEach(msg => { %>
+            <div class="alert alert-danger d-flex justify-content-between align-items-center" role="alert">
+              <div class="me-2"><%= msg %></div>
+             <button type="button" class="btn-close" data-bs-dismiss="alert" ></button>
+            </div>
+          <% }) %>
+        <% } %>
+        </div>
+
         <%- body %>
     </div>
     <%- include("../includes/footer.ejs") %>
@@ -23,5 +48,6 @@
      <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" 
      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" 
      crossorigin="anonymous"></script>
+     <script src="/js/script.js"></script>
 </body>
 </html>
