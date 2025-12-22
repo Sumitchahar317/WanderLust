@@ -47,13 +47,13 @@ main().then(() => {
 });
 
 app.get("/", (req, res) => {
-  res.send("Hii ! Welcome to WanderLust");
+  res.redirect("/listings");
 });
 
 const store = MongoStore.create({
   mongoUrl: MONGO_URL,
   crypto: {
-    secret: process.env.SESSION_SECRET 
+    secret: process.env.SESSION_SECRET
   },
   touchAfter: 3600 * 24,
 
